@@ -26,12 +26,22 @@ static BOOL LegacyQuickTimeAudio(FourCharCode codec) {
            codec == kAudioFormatQDesign || codec == kAudioFormatQDesign2;
 }
 
-static BOOL InsertTrack(AVMutableComposition *composition, AVAssetTrack *source, CMTime duration, NSError **error) {
+static CMTimeRange MediaRange(AVAssetTrack *track) {
+    // The track timeRange includes empty leading edits when the first packet starts late.
+    CMTimeRange range = kCMTimeRangeInvalid;
+    for (AVAssetTrackSegment *segment in track.segments) {
+        if (segment.empty) continue;
+        CMTimeRange target = segment.timeMapping.target;
+        range = CMTIMERANGE_IS_VALID(range) ? CMTimeRangeGetUnion(range, target) : target;
+    }
+    return CMTIMERANGE_IS_VALID(range) ? range : track.timeRange;
+}
+
+static BOOL InsertTrack(AVMutableComposition *composition, AVAssetTrack *source, NSError **error) {
     AVMutableCompositionTrack *track = [composition addMutableTrackWithMediaType:source.mediaType
                                                               preferredTrackID:kCMPersistentTrackID_Invalid];
     track.preferredTransform = source.preferredTransform;
-    CMTimeRange range = CMTimeRangeMake(source.timeRange.start, duration);
-    return [track insertTimeRange:range ofTrack:source atTime:kCMTimeZero error:error];
+    return [track insertTimeRange:MediaRange(source) ofTrack:source atTime:kCMTimeZero error:error];
 }
 
 static BOOL Export(AVAsset *asset, NSString *preset, NSString *fileType, NSURL *url, NSError **error) {
@@ -50,18 +60,20 @@ static BOOL Export(AVAsset *asset, NSString *preset, NSString *fileType, NSURL *
 }
 
 static BOOL MatchesTiming(AVAssetTrack *track, CMTime duration) {
-    if (!track || !CMTIMERANGE_IS_VALID(track.timeRange)) return NO;
+    if (!track) return NO;
+    CMTimeRange range = MediaRange(track);
+    if (!CMTIMERANGE_IS_VALID(range)) return NO;
     // MP4 movie edit lists can round presentation times to the movie clock.
     const double tolerance = 0.002;
-    return fabs(CMTimeGetSeconds(track.timeRange.start)) <= tolerance &&
-           fabs(CMTimeGetSeconds(CMTimeSubtract(track.timeRange.duration, duration))) <= tolerance;
+    return fabs(CMTimeGetSeconds(range.start)) <= tolerance &&
+           fabs(CMTimeGetSeconds(CMTimeSubtract(range.duration, duration))) <= tolerance;
 }
 
 static BOOL Verify(NSURL *url, AVAssetTrack *video, FourCharCode soundFormat, CMTime audioDuration, NSError **error) {
     AVURLAsset *out = Asset(url);
     AVAssetTrack *v = [out tracksWithMediaType:AVMediaTypeVideo].firstObject;
     AVAssetTrack *a = [out tracksWithMediaType:AVMediaTypeAudio].firstObject;
-    if (Codec(v) != Codec(video) || !MatchesTiming(v, video.timeRange.duration) ||
+    if (Codec(v) != Codec(video) || !MatchesTiming(v, MediaRange(video).duration) ||
         Codec(a) != soundFormat || !MatchesTiming(a, audioDuration)) {
         *error = SVError(@"error.tracks"); return NO;
     }
@@ -159,7 +171,7 @@ static BOOL WriteSamples(AVMutableComposition *mix, AVAssetTrack *video, AVAsset
             if (writer.status == AVAssetWriterStatusWriting) [writer cancelWriting];
         }
     }
-    return Verify(url, video, encodeAudio ? kAudioFormatMPEG4AAC : Codec(audio), audio.timeRange.duration, error);
+    return Verify(url, video, encodeAudio ? kAudioFormatMPEG4AAC : Codec(audio), MediaRange(audio).duration, error);
 }
 
 static NSURL *Publish(NSURL *temporary, SVPair *pair, NSError **error) {
@@ -204,11 +216,10 @@ NSURL *SVMerge(SVPair *pair, NSError **error) {
         NSURL *samples = [work URLByAppendingPathComponent:@"samples.mp4"];
         NSURL *aac = [work URLByAppendingPathComponent:@"aac.mp4"];
         BOOL legacy = LegacyQuickTimeAudio(Codec(audio));
-        if (!InsertTrack(mix, video, video.timeRange.duration, &failure) ||
-            !InsertTrack(mix, audio, audio.timeRange.duration, &failure)) {
+        if (!InsertTrack(mix, video, &failure) || !InsertTrack(mix, audio, &failure)) {
             result = nil;
         } else if (!legacy && Export(mix, AVAssetExportPresetPassthrough, AVFileTypeMPEG4, copy, &failure) &&
-                   Verify(copy, video, Codec(audio), audio.timeRange.duration, &failure)) {
+                   Verify(copy, video, Codec(audio), MediaRange(audio).duration, &failure)) {
             result = Publish(copy, pair, &failure);
         } else if (!legacy && WriteSamples(mix, video, audio, NO, samples, &failure)) {
             result = Publish(samples, pair, &failure);

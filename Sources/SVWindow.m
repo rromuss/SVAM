@@ -133,6 +133,7 @@ static NSTextField *Label(NSFont *font) {
 
     _join = [NSButton buttonWithTitle:@"" target:self action:@selector(merge:)];
     _join.identifier = @"merge"; _join.bezelStyle = NSBezelStyleRounded; _join.keyEquivalent = @"\r";
+    self.window.defaultButtonCell = (NSButtonCell *)_join.cell;
     _reveal = [NSButton buttonWithTitle:@"" target:self action:@selector(reveal:)];
     _reveal.bezelStyle = NSBezelStyleRounded; _reveal.controlSize = NSControlSizeSmall;
     _status = Label([NSFont systemFontOfSize:12]); _status.identifier = @"status";
@@ -265,6 +266,7 @@ static NSTextField *Label(NSFont *font) {
     _count.hidden = !batch || !_scan;
     _count.stringValue = [NSString stringWithFormat:SVText(countKey),n];
     _join.title = SVText(@"merge"); _join.enabled = idle && (batch ? n > 0 : _videoURL && _audioURL);
+    _join.bezelColor = _join.enabled ? NSColor.controlAccentColor : nil;
     _reveal.title = SVText(@"reveal");
     NSMutableArray<NSString *> *lines = [NSMutableArray array];
     if (batch) for (SVNotice *notice in _scan.notices)
@@ -276,9 +278,11 @@ static NSTextField *Label(NSFont *font) {
     }
     _report.string = [lines componentsJoinedByString:@"\n\n"]; _report.accessibilityLabel = SVText(@"report");
     _reportBox.hidden = !lines.count;
-    if (lines.count && self.window.contentView.bounds.size.height < 355) {
+    CGFloat reportHeight = batch ? 261 : 301;
+    if (lines.count > 1) reportHeight += 32 * MIN(lines.count - 1, (NSUInteger)4);
+    if (lines.count && self.window.contentView.bounds.size.height < reportHeight) {
         NSRect frame = self.window.frame;
-        CGFloat change = 355 - self.window.contentView.bounds.size.height;
+        CGFloat change = reportHeight - self.window.contentView.bounds.size.height;
         frame.origin.y -= change; frame.size.height += change;
         [self.window setFrame:frame display:YES animate:self.window.isVisible &&
              !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion];

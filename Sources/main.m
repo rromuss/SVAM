@@ -16,6 +16,9 @@
     else [self.controller.window orderBack:nil];
 }
 - (void)languageChanged:(NSNotification *)notification { [self updateMenu]; }
+- (void)applicationDidBecomeActive:(NSNotification *)notification {
+    if (self.controller && !self.controller.window.isMiniaturized) [self.controller showWindow:nil];
+}
 - (void)updateMenu {
     NSMenu *bar = [NSMenu new];
     NSMenu *app = [[NSMenu alloc] initWithTitle:@"simple VA merge"];
