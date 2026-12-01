@@ -7,7 +7,7 @@
 
 static NSError *SVError(NSString *key) {
     return [NSError errorWithDomain:@"io.github.rromuss.svam" code:1
-                           userInfo:@{NSLocalizedDescriptionKey: SVText(key)}];
+                           userInfo:@{NSLocalizedDescriptionKey: SVText(key), @"SVMessageKey":key}];
 }
 
 static AVURLAsset *Asset(NSURL *url) {
