@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>io.github.rromuss.svam</string>
+    <key>CFBundleName</key><string>simple VA merge</string>
+    <key>CFBundleDisplayName</key><string>simple VA merge</string>
+    <key>CFBundleExecutable</key><string>SVAM</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string><string>ru</string></array>
+    <key>CFBundleIconFile</key><string>SVAM</string>
+    <key>LSMinimumSystemVersion</key><string>10.15</string>
+    <key>LSMinimumSystemVersionByArchitecture</key>
+    <dict><key>x86_64</key><string>10.15</string><key>arm64</key><string>11.0</string></dict>
+    <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+</dict>
+</plist>
